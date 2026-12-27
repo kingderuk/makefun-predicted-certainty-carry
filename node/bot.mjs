@@ -66,11 +66,11 @@ const LEGS = [
     slug: 'israel-x-iran-ceasefire-continues-through-december-31-415',
     side: 0, weight: 0.12, ends: '2027-01-01T04:59:00Z',
     label: 'ceasefire thru Dec 31 YES' },
-  { symbol: 'MIGUEL_DAZ_CANEL_OUT_AS_LEADER_OF_CUBA_B_8C661D85_NO.POLYMARKET',
+  { symbol: 'MIGUEL_DAZ_CANEL_OUT_AS_LEADER_OF_CUBA_BY_ACF2C3B8_NO.POLYMARKET',
     slug: 'miguel-daz-canel-out-as-leader-of-cuba-by-december-31-113-682',
     side: 1, weight: 0.10, ends: '2027-01-01T04:59:00Z',
     label: 'Diaz-Canel still leader NO' },
-  { symbol: 'WILL_GOOGLE_HAVE_THE_BEST_AI_MODEL_AT_TH_591AA21C_NO.POLYMARKET',
+  { symbol: 'WILL_GOOGLE_HAVE_THE_BEST_AI_MODEL_AT_THE_16E6F9F5_NO.POLYMARKET',
     slug: 'will-google-have-the-best-ai-model-at-the-end-of-december-2026',
     side: 1, weight: 0.10, ends: '2027-01-01T04:59:00Z',
     label: 'Google not best AI model NO' },
@@ -152,8 +152,12 @@ async function place(state, order) {
   const body = { client_order_id: `mf1.${COMMIT8}.${state.seq}`, asset_class: 'prediction', time_in_force: 'gtc', ...order };
   saveState(state);
   if (DRY) { console.log(`DRY ${JSON.stringify(body)}`); return; }
-  const accepted = await api('/v1/orders', { method: 'POST', body: JSON.stringify(body) });
-  console.log(`${body.side} ${body.symbol} ${body.notional ?? body.qty} id=${body.client_order_id} status=${accepted.order?.status ?? 'accepted'}`);
+  try {
+    const accepted = await api('/v1/orders', { method: 'POST', body: JSON.stringify(body) });
+    console.log(`${body.side} ${body.symbol} ${body.notional ?? body.qty} id=${body.client_order_id} status=${accepted.order?.status ?? 'accepted'}`);
+  } catch (err) {
+    console.log(`REFUSED ${body.side} ${body.symbol} id=${body.client_order_id}: ${err.message}`);
+  }
 }
 
 async function tick() {
@@ -190,9 +194,10 @@ async function tick() {
   // not settled, it was not stopped out, and its price still sits in
   // the favourite band with a tight book. Weights normalise over
   // alive legs, which is what chains leg one's payout into leg two.
+  const quotes = await Promise.all(LEGS.map((leg) => quote(leg).catch(() => null)));
   const quoted = [];
-  for (const leg of LEGS) {
-    const q = await quote(leg).catch(() => null);
+  for (const [i, leg] of LEGS.entries()) {
+    const q = quotes[i];
     const pos = positions.get(leg.symbol);
     const qty = Number(pos?.qty ?? 0);
     const alive = q && !q.closed && Date.now() < Date.parse(leg.ends)
