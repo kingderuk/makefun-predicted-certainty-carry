@@ -25,7 +25,8 @@
 // - per-position stop: a leg marking 8% below its average cost is
 //   sold in full and never re-bought (the favourite thesis broke);
 // - flatten: everything sold 2027-01-02 20:00 UTC, before deadline.
-// Each order is at most 24% of equity (race cap 25%), each leg at
+// Orders chunk at 10% of equity (race cap 25%, and the race needs
+// at least 10 fills), each leg at
 // most 30%. Prices are Polymarket gamma outcome prices checked
 // against the CLOB book (spread guard); predicted.gg sends no
 // quotes. Every order is tagged mf1.<commit8>.<n>.
@@ -39,9 +40,9 @@ const STATE_PATH = process.env.BOT_STATE_PATH || new URL('./bot-state.json', imp
 const DRY = process.env.DRY_RUN === '1';
 
 const DEPLOY = 0.80;          // user order: aggressive, 80% of funds
-const MAX_ORDER_FRAC = 0.24;  // race cap is 25% of equity per order
+const MAX_ORDER_FRAC = 0.10;  // chunked small: race needs >=10 fills
 const MAX_LEG_FRAC = 0.30;    // per-contract cap
-const MIN_GAP_FRAC = 0.02;    // rebalance only past a 2% equity gap
+const MIN_GAP_FRAC = 0.005;   // rebalance only past a 0.5% equity gap
 const TRAIL_FRAC = 0.004;     // -0.4% from day peak halves deploy
 const STOP_FRAC = 0.08;       // leg stop vs average cost
 const MIN_PRICE = 0.88;       // favourite band: discount worth taking
